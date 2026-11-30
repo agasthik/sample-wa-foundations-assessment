@@ -1,5 +1,7 @@
 # WAFA Test Cases
 
+English | [日本語](test-cases.ja.md)
+
 This is a shared test plan for validating WAFA (Well-Architected Foundations
 Assessment).
 Grouped by area so multiple testers can claim sections in parallel. Each case has

@@ -2,6 +2,8 @@
 
 # AWS Well-Architected Foundations Assessment (WAFA)
 
+English | [日本語](README.ja.md)
+
 ![License: MIT-0](https://img.shields.io/badge/License-MIT--0-yellow.svg)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)
 ![Tests](https://img.shields.io/badge/tests-331%20passing-brightgreen.svg)
