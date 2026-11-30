@@ -1,0 +1,11 @@
+{
+  // Lint every Markdown file in the repository except Git-ignored content
+  // (virtual environments, node_modules, scanner output, local reports).
+  "gitignore": true,
+  "globs": ["**/*.md"],
+  "config": {
+    // Markdown table rows cannot be wrapped, so long rows are allowed.
+    // Prose, headings, and code blocks keep the default 80-column limit.
+    "MD013": { "tables": false }
+  }
+}

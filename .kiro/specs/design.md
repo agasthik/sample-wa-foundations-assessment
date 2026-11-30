@@ -12,7 +12,7 @@ Customer runs `python -m src.main --output ./reports` with local credentials.
 
 ### Option B: CloudFormation + CodeBuild
 
-```
+```text
 Customer deploys a CloudFormation stack (one-click)
   → Deployment script uploads source to S3
   → Creates: IAM Role + CodeBuild + results S3 Bucket
@@ -28,9 +28,10 @@ Customer deploys a CloudFormation stack (one-click)
 
 ### Recommended: Support Both
 
-The Python code is the same; only the output destination and execution wrapper differ:
+The Python code is the same; only the output destination and execution wrapper
+differ:
 
-```
+```text
 wafa/
 ├── src/
 │   ├── main.py              # Entry point (works in both CloudShell and CodeBuild)
@@ -71,6 +72,7 @@ python -m src.main --output ./reports
 ```
 
 `run-local.sh` does:
+
 ```bash
 #!/bin/bash
 pip install -q -r requirements.txt
@@ -81,6 +83,7 @@ python -m src.main --output .
 ### CodeBuild Mode (Option B)
 
 `buildspec.yml`:
+
 ```yaml
 version: 0.2
 phases:
@@ -177,7 +180,12 @@ def check_scp_enabled():
             "remediationLink": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_enable-disable.html"
         }
     except Exception as e:
-        return {"check": "Service Control Policies enabled", "status": "error", "error": str(e), ...}
+        return {
+            "check": "Service Control Policies enabled",
+            "status": "error",
+            "error": str(e),
+            ...
+        }
 ```
 
 ## CloudFormation Template (Option B)
@@ -191,17 +199,20 @@ CloudFormation.
 The stack creates:
 
 1. An encrypted, versioned, public-access-blocked results bucket.
-2. A CodeBuild project using an S3 source and the `aws/codebuild/standard:7.0` image.
-3. An explicit-action IAM role for assessment APIs, source reads, report writes, and logs.
+2. A CodeBuild project using an S3 source and the `aws/codebuild/standard:7.0`
+   image.
+3. An explicit-action IAM role for assessment APIs, source reads, report writes,
+   and logs.
 4. An optional SNS topic/subscription when `EmailAddress` is supplied.
 5. An inline Python 3.12 Lambda Custom Resource that starts the first build by
    default for direct CloudFormation deployments. `deploy.sh` disables that
    trigger, starts one build directly after deployment, and waits on the build
    ID returned by `StartBuild`.
 
-The assessment role uses read-only AWS service APIs plus `s3:PutObject` for report
-uploads. The source bucket permissions are limited to the named source bucket.
-The template does not use a GitHub source or wildcard service-action patterns.
+The assessment role uses read-only AWS service APIs plus `s3:PutObject` for
+report uploads. The source bucket permissions are limited to the named source
+bucket. The template does not use a GitHub source or wildcard service-action
+patterns.
 
 ## Phase 2 (Fast-Follow): Multi-Account Scanning
 
@@ -209,14 +220,16 @@ After Phase 1 ships, extend to verify compliance in every member account:
 
 - Deploy read-only role to all member accounts via StackSets
 - CodeBuild assumes cross-account role per member account
-- Per-account checks: CloudTrail running, Config active, GuardDuty enabled, default VPC deleted
+- Per-account checks: CloudTrail running, Config active, GuardDuty enabled,
+  default VPC deleted
 - Refactor to Lambda + Step Functions for parallel execution (50+ accounts)
 - Produces per-account findings in the same HTML report
-- This is where the sample-aiml pattern (SAM + Lambda + Step Functions) becomes justified
+- This is where the sample-aiml pattern (SAM + Lambda + Step Functions) becomes
+  justified
 
 ## Dependencies
 
-```
+```text
 boto3==1.42.97
 jinja2==3.1.6
 ```

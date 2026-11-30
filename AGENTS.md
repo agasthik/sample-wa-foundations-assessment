@@ -132,9 +132,9 @@ python -m pytest tests/unit/ \
 python -m pip_audit -r requirements-dev.txt
 cfn-lint deployment/*.yaml
 
-# Keep this file list in sync with .github/workflows/markdown-lint.yml.
-npx --yes markdownlint-cli2 README.md README.ja.md AGENTS.md \
-  CONTRIBUTING.ja.md docs/testing/test-cases.ja.md
+# Lints every Markdown file selected by .markdownlint-cli2.jsonc. Use the
+# same pinned version as .github/workflows/markdown-lint.yml.
+npx --yes markdownlint-cli2@0.24.2
 git diff --check
 
 # When report-ui/ or src/report/assets/ changed:
@@ -414,8 +414,29 @@ stack is gone.
 - Do not hard-wrap Japanese prose. A line break between Japanese characters
   renders as a stray space, so each `*.ja.md` file disables the MD013
   line-length rule in its `markdownlint-configure-file` comment. Every other
-  markdownlint rule still applies, and the Markdown Lint workflow enforces it
-  on pull requests.
+  markdownlint rule still applies.
+
+## Markdown Lint
+
+`.markdownlint-cli2.jsonc` selects every Markdown file in the repository that
+Git does not ignore, so new documents are linted automatically. The Markdown
+Lint workflow runs the same pinned `markdownlint-cli2` on every pull request
+that changes Markdown or the lint configuration.
+
+- Run `npx --yes markdownlint-cli2@0.24.2` after editing any Markdown file,
+  and fix every finding before you commit. Never commit or push a change that
+  leaves a markdownlint finding, including findings in files you did not edit.
+- Fix findings in the content. Run `npx --yes markdownlint-cli2@0.24.2 --fix`
+  for the rules it can repair, then fix the rest by hand.
+- Wrap English prose at 80 columns. Do not split link destinations; a long
+  code span may break at an existing space, which renders as the same space.
+- Do not add `markdownlint-disable` comments, `markdownlint-configure-file`
+  overrides, rule changes in `.markdownlint-cli2.jsonc`, or ignored paths just
+  to make lint pass. Each needs the user's approval and a stated reason. The
+  approved exceptions are MD013 for `*.ja.md` files and for table rows, which
+  cannot be wrapped.
+- Treat a Markdown Lint failure in CI as a blocking failure, never as noise to
+  rerun or bypass.
 - Use authoritative AWS documentation for remediation links.
 
 ## Git and Generated Changes
@@ -423,5 +444,6 @@ stack is gone.
 - Preserve unrelated worktree changes.
 - Avoid repository-wide formatting unless requested or required by the change.
 - Review generated diffs for accidental identifiers and nondeterminism.
-- Run `git diff --check` before finishing.
+- Run `git diff --check` and `npx --yes markdownlint-cli2@0.24.2` before
+  finishing.
 - Do not commit, push, create a branch, or open a pull request unless requested.

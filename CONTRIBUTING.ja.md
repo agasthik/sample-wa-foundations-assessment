@@ -82,7 +82,7 @@ Pull Request を送るには、以下の手順で行ってください。
 * **Test** — Python 3.12 でのカバレッジレポート付き `pytest` ユニットスイート
 * **pip-audit** — 依存関係の脆弱性スキャン
 * **cfn-lint** — `deployment/wafa-stack.yaml` の CloudFormation 検証 (このテンプレートが変更された場合に実行)
-* **Markdown Lint** — `README.md`、`AGENTS.md`、および日本語訳に対する `markdownlint-cli2` (これらのファイルが変更された場合に実行)
+* **Markdown Lint** — リポジトリ内のすべての Markdown ファイルに対する `markdownlint-cli2` (Markdown または lint 設定が変更された場合に実行)。プッシュする前にローカルで `npx --yes markdownlint-cli2@0.24.2` を実行し、すべての指摘を修正してください。
 
 Pull Request をマージできるのは、すべてのチェックが通過した後のみです。
 

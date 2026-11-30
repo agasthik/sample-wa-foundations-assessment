@@ -4,11 +4,8 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "README.md"
-      - "README.ja.md"
-      - "AGENTS.md"
-      - "CONTRIBUTING.ja.md"
-      - "docs/testing/test-cases.ja.md"
+      - "**/*.md"
+      - ".markdownlint-cli2.jsonc"
       - ".github/workflows/markdown-lint.yml"
 
 permissions:
@@ -25,15 +22,7 @@ jobs:
         with:
           node-version: "24"
 
-      # Keep this file list in sync with the markdownlint command in AGENTS.md.
-      # The Japanese files disable only MD013 (line length) in their
-      # markdownlint-configure-file comment, because a hard line break between
-      # Japanese characters renders as a stray space.
+      # .markdownlint-cli2.jsonc selects every Markdown file that Git does not
+      # ignore. Keep this version in sync with the command in AGENTS.md.
       - name: Lint Markdown
-        run: >-
-          npx --yes markdownlint-cli2@0.24.2
-          README.md
-          README.ja.md
-          AGENTS.md
-          CONTRIBUTING.ja.md
-          docs/testing/test-cases.ja.md
+        run: npx --yes markdownlint-cli2@0.24.2
