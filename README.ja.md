@@ -1,4 +1,4 @@
-<!-- markdownlint-configure-file {"MD033":false} -->
+<!-- markdownlint-configure-file {"MD013":false,"MD033":false} -->
 
 # AWS Well-Architected Foundations Assessment (WAFA)
 

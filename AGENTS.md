@@ -8,7 +8,8 @@ These instructions apply to the entire repository.
 - Keep changes focused on the requested behavior.
 - Treat source code and tests as the executable source of truth.
 - Reconcile behavior changes with `README.md`, `.kiro/specs/`, and
-  `docs/testing/test-cases.md`.
+  `docs/testing/test-cases.md`, and with their Japanese translations
+  (`README.ja.md`, `docs/testing/test-cases.ja.md`).
 - Do not hand-edit generated files when a repository generator exists.
 - Never include real credentials, account IDs, resource ARNs, or customer data
   in tests, fixtures, reports, logs, or documentation.
@@ -131,7 +132,7 @@ python -m pytest tests/unit/ \
 python -m pip_audit -r requirements-dev.txt
 cfn-lint deployment/*.yaml
 
-npx --yes markdownlint-cli2 README.md AGENTS.md
+npx --yes markdownlint-cli2 README.md README.ja.md AGENTS.md
 git diff --check
 
 # When report-ui/ or src/report/assets/ changed:
@@ -166,8 +167,8 @@ runs in two GitHub workflows:
 Both fail on actionable findings at `MEDIUM` severity or higher.
 
 - Keep ASH pinned to a released version. The version appears in both
-  workflows' `ASH_VERSION`, in `README.md`, and in this file; update them
-  together.
+  workflows' `ASH_VERSION`, in `README.md`, in `README.ja.md`, and in this
+  file; update them together.
 - Keep GitHub Actions in the ASH workflows pinned to full commit SHAs with a
   version comment.
 - `.ash/.ash.yaml` is the single ASH configuration. Use `ignore_paths` only for
@@ -240,7 +241,8 @@ When adding, removing, or renaming a check:
 5. Update `CAPABILITY_AXES` in `src/report/html_report.py`.
 6. Add complete, incomplete, and error-path tests.
 7. Reconcile the FR mapping in `.kiro/specs/`.
-8. Update `README.md` and `docs/testing/test-cases.md`.
+8. Update `README.md` and `docs/testing/test-cases.md`, and the matching
+   sections of `README.ja.md` and `docs/testing/test-cases.ja.md`.
 9. Regenerate tracked sample reports.
 
 Do not silently reuse or change the meaning of an existing check name.
@@ -274,7 +276,8 @@ When changing scoring:
 - update HTML report tests
 - verify the structured `scoring_model`
 - regenerate the sample HTML and JSON
-- update the README test count if the suite size changed
+- update the README test count, in both `README.md` and `README.ja.md`, if
+  the suite size changed
 
 Do not duplicate maturity criteria directly in the HTML template. The report
 must render the structured data returned by the scoring module.
@@ -400,7 +403,16 @@ stack is gone.
 - Do not describe WAFA as scanning resources in every member account.
 - Describe the maturity model as WAFA's project-defined assessment model, not
   an official AWS Well-Architected Tool score.
-- If tests are added or removed, update the README badge and documented count.
+- If tests are added or removed, update the test badge and every documented
+  test count in both `README.md` and `README.ja.md`.
+- Translated files (`*.ja.md`) mirror their English source. When you change
+  `README.md`, `CONTRIBUTING.md`, or `docs/testing/test-cases.md`, update the
+  matching translation in the same change. If you cannot translate the change,
+  say so in the pull request so a translator can follow up.
+- Do not hard-wrap Japanese prose. A line break between Japanese characters
+  renders as a stray space, so `README.ja.md` disables the MD013 line-length
+  rule in its `markdownlint-configure-file` comment. Every other markdownlint
+  rule still applies.
 - Use authoritative AWS documentation for remediation links.
 
 ## Git and Generated Changes
