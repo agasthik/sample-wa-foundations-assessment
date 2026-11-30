@@ -92,6 +92,7 @@ The following checks run automatically on every pull request:
 - **Test** — the `pytest` unit suite on Python 3.12 with coverage reporting
 - **pip-audit** — dependency vulnerability scan
 - **cfn-lint** — CloudFormation validation of `deployment/wafa-stack.yaml` (runs when that template changes)
+- **Markdown Lint** — `markdownlint-cli2` on `README.md`, `AGENTS.md`, and the Japanese translations (runs when those files change)
 
 All checks must pass before a pull request can be merged.
 

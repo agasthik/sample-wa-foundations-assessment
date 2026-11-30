@@ -1,0 +1,39 @@
+name: Markdown Lint
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "README.md"
+      - "README.ja.md"
+      - "AGENTS.md"
+      - "CONTRIBUTING.ja.md"
+      - "docs/testing/test-cases.ja.md"
+      - ".github/workflows/markdown-lint.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  markdownlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+
+      # Keep this file list in sync with the markdownlint command in AGENTS.md.
+      # The Japanese files disable only MD013 (line length) in their
+      # markdownlint-configure-file comment, because a hard line break between
+      # Japanese characters renders as a stray space.
+      - name: Lint Markdown
+        run: >-
+          npx --yes markdownlint-cli2@0.24.2
+          README.md
+          README.ja.md
+          AGENTS.md
+          CONTRIBUTING.ja.md
+          docs/testing/test-cases.ja.md

@@ -1,3 +1,5 @@
+<!-- markdownlint-configure-file {"MD013":false} -->
+
 # コントリビューションガイドライン
 
 [English](CONTRIBUTING.md) | 日本語
@@ -5,7 +7,6 @@
 このプロジェクトへの関心をお寄せいただきありがとうございます。バグ報告、新機能の提案、修正、追加のドキュメントなど、コミュニティからのフィードバックやコントリビューションを大いに歓迎しています。
 
 Issue や Pull Request を送る前に、このドキュメントをお読みください。これにより、バグ報告やコントリビューションへ効果的に対応するために必要な情報が揃います。
-
 
 ## バグ報告 / 機能リクエスト
 
@@ -17,7 +18,6 @@ Issue を作成する際は、既存のオープンな Issue、または最近�
 * 使用しているコードのバージョン
 * バグに関連して行った変更点
 * 環境やデプロイに関して何か特殊な点
-
 
 ## Pull Request によるコントリビューション
 
@@ -78,30 +78,27 @@ Pull Request を送るには、以下の手順で行ってください。
 
 以下のチェックは、すべての Pull Request で自動的に実行されます。
 
-- **Lint** — `src` と `tests` に対する `ruff check` と `ruff format --check`、およびシェルスクリプトに対する `python -m compileall` と `bash -n` の構文チェック
-- **Test** — Python 3.12 でのカバレッジレポート付き `pytest` ユニットスイート
-- **pip-audit** — 依存関係の脆弱性スキャン
-- **cfn-lint** — `deployment/wafa-stack.yaml` の CloudFormation 検証 (このテンプレートが変更された場合に実行)
+* **Lint** — `src` と `tests` に対する `ruff check` と `ruff format --check`、およびシェルスクリプトに対する `python -m compileall` と `bash -n` の構文チェック
+* **Test** — Python 3.12 でのカバレッジレポート付き `pytest` ユニットスイート
+* **pip-audit** — 依存関係の脆弱性スキャン
+* **cfn-lint** — `deployment/wafa-stack.yaml` の CloudFormation 検証 (このテンプレートが変更された場合に実行)
+* **Markdown Lint** — `README.md`、`AGENTS.md`、および日本語訳に対する `markdownlint-cli2` (これらのファイルが変更された場合に実行)
 
 Pull Request をマージできるのは、すべてのチェックが通過した後のみです。
 
 GitHub は、[リポジトリのフォーク](https://help.github.com/articles/fork-a-repo/) および [Pull Request の作成](https://help.github.com/articles/creating-a-pull-request/) に関する追加のドキュメントを提供しています。
 
-
 ## 取り組む対象を見つける
 
 既存の Issue を見ることは、コントリビューションできる対象を見つけるための素晴らしい方法です。このプロジェクトはデフォルトで GitHub の標準 Issue ラベル(enhancement / bug / duplicate / help wanted / invalid / question / wontfix)を使用しているため、「help wanted」の Issue を探すのが良い出発点です。
 
-
 ## 行動規範(Code of Conduct)
 
-このプロジェクトは [Amazon Open Source Code of Conduct](https://aws.github.io/code-of-conduct) を採用しています。詳細は [Code of Conduct FAQ](https://aws.github.io/code-of-conduct-faq) を参照するか、追加の質問やコメントがある場合は opensource-codeofconduct@amazon.com までご連絡ください。
-
+このプロジェクトは [Amazon Open Source Code of Conduct](https://aws.github.io/code-of-conduct) を採用しています。詳細は [Code of Conduct FAQ](https://aws.github.io/code-of-conduct-faq) を参照するか、追加の質問やコメントがある場合は <opensource-codeofconduct@amazon.com> までご連絡ください。
 
 ## セキュリティ上の問題の通知
 
 本プロジェクトに潜在的なセキュリティ上の問題を発見した場合は、 [脆弱性報告ページ](http://aws.amazon.com/security/vulnerability-reporting/) を通じて AWS/Amazon Security にご連絡ください。公開の GitHub Issue を **作成しないで**ください。
-
 
 ## ライセンス
 

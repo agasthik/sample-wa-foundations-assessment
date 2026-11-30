@@ -132,7 +132,9 @@ python -m pytest tests/unit/ \
 python -m pip_audit -r requirements-dev.txt
 cfn-lint deployment/*.yaml
 
-npx --yes markdownlint-cli2 README.md README.ja.md AGENTS.md
+# Keep this file list in sync with .github/workflows/markdown-lint.yml.
+npx --yes markdownlint-cli2 README.md README.ja.md AGENTS.md \
+  CONTRIBUTING.ja.md docs/testing/test-cases.ja.md
 git diff --check
 
 # When report-ui/ or src/report/assets/ changed:
@@ -410,9 +412,10 @@ stack is gone.
   matching translation in the same change. If you cannot translate the change,
   say so in the pull request so a translator can follow up.
 - Do not hard-wrap Japanese prose. A line break between Japanese characters
-  renders as a stray space, so `README.ja.md` disables the MD013 line-length
-  rule in its `markdownlint-configure-file` comment. Every other markdownlint
-  rule still applies.
+  renders as a stray space, so each `*.ja.md` file disables the MD013
+  line-length rule in its `markdownlint-configure-file` comment. Every other
+  markdownlint rule still applies, and the Markdown Lint workflow enforces it
+  on pull requests.
 - Use authoritative AWS documentation for remediation links.
 
 ## Git and Generated Changes

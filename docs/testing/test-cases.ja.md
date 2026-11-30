@@ -1,3 +1,5 @@
+<!-- markdownlint-configure-file {"MD013":false} -->
+
 # WAFA テストケース
 
 [English](test-cases.md) | 日本語
@@ -35,12 +37,13 @@ Issue は他の人に見えます。アカウント ID、ARN、認証情報、�
 - アカウント単位のリソースチェック(CloudTrail、Config、EC2、VPC)は、そのリスト内のすべてのリージョンに対して並行してファンアウトします。
 
 | デプロイ先リージョンが制御するもの | デプロイ先リージョンが制御**しない**もの |
-|---|---|
+| --- | --- |
 | CodeBuild プロジェクトの実行場所 | スキャン対象のリージョン |
 | S3 ソース / 結果バケットの配置場所 | 評価のスコープ(常にアカウント全体) |
 | パーティションのデフォルト(us-gov / cn) | — |
 
 **意図的な除外事項(バグではありませんが、想定と一致しているか確認してください):**
+
 - **有効化されていないオプトインリージョンはスキップされます。** アカウントが有効化しているオプトインリージョン(例: ap-east-1、me-south-1)はスキャン**されます**。テストケース D4 を参照してください。
 - **一部の呼び出しは意図的にパーティション固定されています。** IAM の `list_users` はパーティションのデフォルトリージョン(us-east-1、 us-gov-west-1、または cn-north-1)を使用します。Organizations / STS はリージョンに依存しないコントロールプレーン API です。Control Tower の `GetLandingZone` は(その ARN から解析した)ランディングゾーンのホームリージョンに向けて再度呼び出されます。`ListLandingZones` は、デフォルトリージョンでの呼び出しが何も見つけられなかった場合、または失敗した場合、オプトイン済みのリージョンで再試行されます。
 - **検査できないリージョンは、他のリージョンでの一致を隠しません。** あるリージョンで SCP が拒否していても、別のリージョンでトレイルやレコーダーが見つかれば、そのチェックは complete を報告します。何も見つからず、かついずれかのリージョンが拒否された場合、そのチェックは拒否されたリージョンを明示した `error` を報告します。SDK クライアントを作成できないリージョンも同様に扱われます。テストケース D7 を参照してください。
@@ -50,7 +53,7 @@ Issue は他の人に見えます。アカウント ID、ARN、認証情報、�
 ## 環境マトリクス(ここでの「カバレッジ」の意味)
 
 | 軸 | カバーすべき値 |
-|---|---|
+| --- | --- |
 | アカウントタイプ | Management、Member、Standalone(組織に属していない) |
 | デプロイ方法 | `deploy.sh`(CloudFormation + CodeBuild)、`run-local.sh` (ローカルまたは CloudShell) |
 | リージョン | us-east-1、他の 1 つの商用リージョン(例: eu-west-1)、 1 つのオプトインリージョン(例: ap-south-2) |
@@ -65,17 +68,20 @@ Issue は他の人に見えます。アカウント ID、ARN、認証情報、�
 担当: ____
 
 ### A1. us-east-1 への新規デプロイ(基本となる正常系)
+
 - **前提条件:** 管理アカウント、既存の評価ソースバケットがないこと。
 - **手順:** `./deploy.sh --profile <mgmt> --region us-east-1`
 - **期待される結果:** スタックが作成される。CodeBuild が `SUCCEEDED` になる。 `s3://<results-bucket>/<account-id>/` に 4 つのファイル(wafa-report.html、 wafa-checks.csv、wafa-raw.json、wafa-org-map.csv)が生成される。メンバーまたはスタンドアロンの実行でも、理由を示す `Not available` 行のみを持つマップ CSV が書き込まれる。
 
 ### A2. us-east-1 以外のリージョンへの新規デプロイ(s3 mb フラグ修正の検証)
+
 - **前提条件:** クリーンなアカウント(既存の評価ソースバケットがない)、または完全に削除済みであること。
 - **手順:** `./deploy.sh --profile <mgmt> --region eu-west-1`
 - **期待される結果:** スタックが作成される。ソースバケットが **eu-west-1** に作成される。CodeBuild が `SUCCEEDED` になる。レポートが存在する。
 - **理由:** `fix(deploy): Fix bucket creation outside us-east-1` のリグレッションガードです。
 
 ### A3. us-east-1 にすでにデプロイ済みのアカウントへの 2 回目(別リージョン)のデプロイ
+
 - **前提条件:** このアカウントで A2/A1 が既に実行済み(バケット `wa-foundations-source-<acct>-<region>` が存在する)。
 - **手順:**
   1. `./deploy.sh --profile <mgmt> --region us-east-1`(完了まで待機)
@@ -87,22 +93,27 @@ Issue は他の人に見えます。アカウント ID、ARN、認証情報、�
 - **理由:** リージョン専用のソースバケット名によって、リージョンをまたいだソース取得が防がれていることを確認するリグレッションガードです。
 
 ### A4. メール通知付きのデプロイ
+
 - **手順:** `./deploy.sh --profile <mgmt> --region us-east-1 --email <you>@example.com`
 - **期待される結果:** SNS トピックとサブスクリプションが作成される。SNS サブスクリプションのメールを確認(confirm)する。ビルド完了時に `s3://<results-bucket>/<account-id>/` を参照するメールが届く。
 
 ### A5. メールなしのデプロイ(SNS がスキップされる)
+
 - **手順:** `./deploy.sh --profile <mgmt> --region us-east-1`(`--email` なし)
 - **期待される結果:** SNS トピックが作成されない(CreateSNSTopic の条件が false)。ビルドは正常に成功する。post_build の SNS 発行はスキップされる (SNS_TOPIC_ARN が空)。
 
 ### A6. カスタムスタック名
+
 - **手順:** `./deploy.sh --profile <mgmt> --region us-east-1 --stack-name wa-foundations-test-1`
 - **期待される結果:** CodeBuild プロジェクトの名前が `wa-foundations-test-1` になる。IAM ロール名が `wa-foundations-test-1-codebuild-role` になる。結果バケット名が `wa-foundations-results-` で始まる。
 
 ### A7. 必須の --profile が指定されていない
+
 - **手順:** `./deploy.sh --region us-east-1`
 - **期待される結果:** `ERROR: --profile is required` を表示して非ゼロの終了コードで終了する。
 
 ### A8. 再デプロイせずに評価を再実行
+
 - **前提条件:** スタックがすでにデプロイ済み。
 - **手順:** `aws codebuild start-build --project-name <stack> --profile <p> --region <r>`
 - **期待される結果:** 新しいビルドが実行される。 `s3://<results-bucket>/<account-id>/` のレポートが上書きされる。
@@ -120,11 +131,13 @@ Issue は他の人に見えます。アカウント ID、ARN、認証情報、�
 - **期待される結果:** スクリプトは CloudFormation の完了後に自分自身のビルドを開始し、その `StartBuild` 呼び出しで返された正確な ID を待機する。無関係なビルドのステータスはデプロイの成否を決定しない。
 
 ### A9. Tear Down(削除)
+
 - **手順:** README の「Tear Down」コマンドに従う。結果バケットのすべてのオブジェクトバージョンと削除マーカーを完全に削除し、スタックを削除して削除完了を待機し、 `aws s3 rb s3://wa-foundations-source-<acct>-<region> --force` を実行する。
 - **期待される結果:** スタックが正常に削除される(カスタムリソースの Delete は no-op)。両方のバケットが削除される。
 - **確認すべき点:** 結果バケットのバージョン削除を先に行わずに `delete-stack` を実行すると、スタックが `DELETE_FAILED` のままになる。 `deploy.sh` は 1 行のメッセージではなく README の手順への誘導を表示する。
 
 ### A10. ビルド失敗時の通知
+
 - **手順:** `--email` 付きでデプロイし、ビルドを失敗させる(例えば、評価ロールの読み取り権限を削除してすべてのチェックをエラーにする)。
 - **期待される結果:** ビルドが FAILED とマークされる(すべてのチェックがエラーになったため、実行が非ゼロで終了する)。SNS メールの件名がビルド ID 付きの「Foundations Assessment FAILED」になり、「Complete」ではない。
 
@@ -135,18 +148,22 @@ Issue は他の人に見えます。アカウント ID、ARN、認証情報、�
 担当: ____
 
 ### B1. 管理アカウントで CloudShell から run-local.sh を実行
+
 - **手順:** リポジトリを clone し、`./run-local.sh` を実行する。
 - **期待される結果:** 依存関係がインストールされる。評価が実行される。`wafa-org-map.csv` を含む 4 つのレポートファイルが現在のディレクトリに書き込まれる。メンバーまたはスタンドアロンアカウントでは、マップ CSV は理由を示す `Not available` 行のみを持つ。
 
 ### B2. 明示的な S3 出力先でのローカル実行
+
 - **手順:** `python -m src.main --output s3://<some-bucket>/wafa/`
 - **期待される結果:** `s3://<some-bucket>/wafa/<account-id>/` 配下にレポートがアップロードされる。
 
 ### B3. デフォルト出力先でのローカル実行
+
 - **手順:** `python -m src.main`(`--output` なし)
 - **期待される結果:** `.`(現在のディレクトリ)に書き込まれる。
 
 ### B4. us-east-1 以外の CloudShell リージョンからの実行
+
 - **手順:** CloudShell のリージョンを切り替え、`./run-local.sh` を実行する。
 - **期待される結果:** リージョン検出は依然としてデフォルトで有効なすべてのリージョンを列挙する。評価は完了する(評価はリージョンに依存しない。IAM とリージョンのブートストラップのみが固定されている)。
 
@@ -157,19 +174,23 @@ Issue は他の人に見えます。アカウント ID、ARN、認証情報、�
 担当: ____
 
 ### C1. 管理アカウント = 完全な評価
+
 - **期待される結果:** 約 35 件のチェックが存在する(組織ガバナンス FR-3、組織サービス FR-4、Control Tower FR-5、アイデンティティ FR-6 の両方のチェック、アカウント単位の FR-7 + FR-8、委任管理者 FR-9)。
 - **wafa-raw.json で確認すること:** `account_info.account_type == "management"` であること。org / CT / CUR / StackSets のチェックが存在すること。
 
 ### C2. メンバーアカウント = 限定評価
+
 - **前提条件:** 組織内のメンバー(非管理)アカウントから実行する。
 - **期待される結果:** コンソールにメンバーアカウントに関する WARNING が表示される。アイデンティティ(No-IAM-users)とアカウント単位の FR-7.1〜7.6 のチェックのみが実行される(約 9 件)。org / CT / CUR / StackSets のチェックは存在しない。
 - **確認すること:** `account_type == "member"`。成熟度レベルは 1 に固定される。
 
 ### C3. スタンドアロンアカウント = 限定評価
+
 - **前提条件:** 任意の AWS Organization に属していないアカウント。
 - **期待される結果:** アカウントが組織に属していないという WARNING が表示される。C2 と同じ限定チェックセットが実行される。 `account_type == "standalone"`。成熟度レベルは 1。
 
 ### C4. 組織の存在 / 管理アカウントの識別は常に実行される
+
 - **期待される結果:** 3 つのモードすべてで、「AWS Organization exists」と「Management account identified」のチェックが表示される。
 
 ---
@@ -179,29 +200,36 @@ Issue は他の人に見えます。アカウント ID、ARN、認証情報、�
 担当: ____
 
 ### D1. リージョン検出は有効なリージョンのみを返す
+
 - **期待される結果:** 有効化されていないオプトインリージョン(例: ap-east-1、me-south-1)は、有効化されていない限りスキャン対象の集合に含まれない。表示される件数は、`opt-in-not-required` と `opted-in` でフィルタした `describe-regions` の一覧と一致し、表示されるオプトイン済み件数は有効化済みのオプトインリージョンと一致する。
 
 ### D2. リージョン検出 API の失敗 → フォールバックリスト
+
 - **再現方法:** ロールの `ec2:DescribeRegions` を拒否する(またはエラーを強制する)。
 - **期待される結果:** 警告が表示される。ハードコードされた 17 リージョンの `DEFAULT_REGIONS` にフォールバックする。評価は完了する。
 
 ### D3. us-east-1 以外のリージョンでのみ見つかったリソースが検出される
+
 - **前提条件:** eu-west-1 **のみ**に検出可能なリソース(例: CloudTrail トレイルまたは VPC)を作成する。
 - **期待される結果:** 該当するチェックがそれを反映する(例: 「CloudTrail trail exists」が complete、「No VPCs in account」が incomplete)。マルチリージョンのファンアウトが実際に機能し、us-east-1 専用ではないことを確認する。
 
 ### D4. アカウントで有効化されたオプトインリージョン
+
 - **前提条件:** オプトインリージョンを有効化し、そこにリソースを配置する。
 - **期待される結果:** WAFA がそのオプトイン済みリージョンをスキャンし、該当するチェックがそのリソースを反映する。Control Tower のランディングゾーンや IAM Identity Center インスタンスがそのリージョンにホームされている場合、Control Tower と Identity Center のチェックは complete を報告する。
 
 ### D5. GovCloud パーティション(利用可能な場合)
+
 - **期待される結果:** パーティションが `aws-us-gov` と検出される。デフォルトリージョンは us-gov-west-1。CUR「Data Exports」(bcm-data-exports)のパスはスキップされる。評価は完了する。
 
 ### D6. 中国パーティション(利用可能な場合)
+
 - **期待される結果:** パーティションが `aws-cn`。デフォルトリージョンは cn-north-1。Data Exports のパスはスキップされる。
 
 D5 と D6 については、リージョンがプロファイルのみで設定された状態( `AWS_DEFAULT_REGION` と `AWS_REGION` を未設定)でもローカルで実行してください。**期待される結果:** パーティションは正しく検出され、「No IAM users in account」が `error` を報告しない。
 
 ### D7. SCP によってリージョンが拒否される
+
 - **前提条件:** SCP(例: Control Tower のリージョン拒否コントロール)が、有効化されているリージョンのうち少なくとも 1 つで評価ロールを拒否している。許可されているリージョンに CloudTrail トレイルが存在する。
 - **期待される結果:** 「CloudTrail trail exists」が complete になる。トレイルが存在しないアカウントでは、そのチェックは `error` を報告し、メッセージに拒否されたリージョンが明示される(incomplete ではない)。
 
@@ -214,34 +242,43 @@ D5 と D6 については、リージョンがプロファイルのみで設定�
 各ケースについて、「良い」状態と「悪い」状態をセットアップし、ステータスが正しく切り替わることを確認してください。
 
 ### E1. CloudTrail 組織トレイル(FR-7.2)
+
 - ロギング中の組織トレイルが存在する → complete。存在しない → incomplete。
 - 唯一のトレイルのロギングを停止する(`aws cloudtrail stop-logging`)→「CloudTrail trail exists」と「CloudTrail organization trail」が incomplete になる。ロギングを再開する → complete になる。
 
 ### E2. AWS Config レコーダーが稼働中(FR-7.3)
+
 - 1 つ以上のリージョンでレコーダーが recording 中 → complete。どこも recording していない → incomplete。
 
 ### E3. Config 配信チャネル(FR-7.4)
+
 - `configHistoryDeliveryInfo.lastStatus == SUCCESS` または `configSnapshotDeliveryInfo.lastStatus == SUCCESS` のチャネル → complete。履歴配信が失敗してもスナップショット配信が成功していれば、チェックは complete になる。
 
 ### E4. EC2 インスタンスなし / VPC なし(FR-7.5 / 7.6、「存在しない」チェック)
+
 - すべてのリージョンでインスタンス / VPC がゼロ → complete。いずれかが存在する → incomplete。
 - **エッジケース:** デフォルト VPC が「存在する」ものとして数えられることを確認する(通常はそうなります)。
 - **エッジケース:** 直近 1 時間以内に終了したインスタンスは「No EC2 instances」を incomplete にしない。
 
 ### E4a. アカウントと OU の名前(FR-3.3〜3.5、FR-3.10〜3.12)
+
 - `LogArchive` / `Security_Tooling` という名前のアカウントと、`SECURITY` または `work-loads` という名前の OU → 該当するチェックが complete になる。停止または閉鎖された「Log Archive」アカウント → incomplete となり、「Minimum 4 accounts」にもカウントされない。
 
 ### E5. コストと使用状況レポート(FR-7.7、管理アカウントのみ)
+
 - レガシー CUR が存在する → complete。レガシー CUR はないが CUR 2.0 の Data Export が存在する → complete。どちらもない → incomplete。レポートがなく API エラーが発生 → error(誤った incomplete にはならない)。
 - ページングされた結果: 後のページで見つかったレポートは `NextToken` 経由で見つかり、空のページは無限ループせず incomplete で終わる。
 
 ### E6. 組織サービス統合(FR-4)
+
 - 組織レベルでサービス(例: GuardDuty)を有効化 / 無効化し、該当するチェックが切り替わることを確認する。10 件すべてが単一の API 呼び出しから得られることを確認する(1 回の失敗が 10 件すべてを error にする)。
 
 ### E7. ポリシータイプ(SCP / タグ / Backup / RCP、FR-3.6〜3.9)
+
 - ルートでポリシータイプを有効化し、該当するチェックが complete に切り替わることを確認する。
 
 ### E8. OU(Security / Workloads / Infrastructure、FR-3.10〜3.12)
+
 - 「Security」という名前の OU を作成する → チェックが complete になる (大文字小文字を区別しないマッチング)。
 
 ### E9. Control Tower(FR-5)
@@ -250,12 +287,15 @@ D5 と D6 については、リージョンがプロファイルのみで設定�
 - モックテストでは、デフォルトリージョンでの `ListLandingZones` 呼び出しが失敗しても、有効化されたオプトインリージョンを検索する。そこでランディングゾーンが見つかれば 3 つのチェックすべてが complete になり得る。見つからなければ、失敗を確定した absence として扱うのではなく、チェックは `error` を報告する。
 
 ### E10. IAM Identity Center(FR-6.1)権限 vs. 不存在
+
 - SSO が設定されている → complete。どこにも設定されていない → incomplete。 `sso:ListInstances` がどこかのリージョンで拒否またはスロットリングされ、他のリージョンでもインスタンスが見つからない → **error**(incomplete ではない) — この違いを確認する。
 
 ### E11. IAM ユーザーなし(FR-6.2)
+
 - IAM ユーザーがゼロ → complete。1 人以上存在する → incomplete。
 
 ### E12. 組織と OU のアカウントマップ(FR-12、情報提供用)
+
 - 管理アカウント。**期待される結果:** レポートの Organization Map セクションに、すべての OU が一覧表示され、各アカウントが実際に含まれている OU の下に表示される。AWS Organizations コンソールと比較し、階層と配置が完全に一致すること。
 - マップが**どの**チェック結果にも成熟度レベルにも影響を与えないことを確認する。前後で実行し、`wafa-checks.csv` を diff する。完全に同一である必要がある。
 - 停止中のアカウントは、省略されずステータス付きで表示される。
@@ -268,6 +308,7 @@ D5 と D6 については、リージョンがプロファイルのみで設定�
 - **行が見つからなくても一覧失敗が可視化される(FR-12.6):** 1 つの OU に対して `ListAccountsForParent` を拒否し、レポートがテーブルの上にカウントが下限値であることとその OU 名を示す Alert を表示すること、CSV のルート行に同じ内容が書かれていること、コンソールにその件数が表示されることを確認する。テーブルをフィルタして影響を受けた行を隠した状態でも Alert が表示され続けることを確認する — 行のメモだけでは不十分です。
 
 ### E13. マップ内のポリシータイプカバレッジ(FR-12.3)
+
 - RCP が有効化されていない場合、そのセクションが何も表示せず黒く沈黙するのではなく「RCP is not enabled」と表示されることを確認する(両方無効の場合は「SCP and RCP are not enabled」)。
 - ポリシータイプを有効化または無効化した直後、ルートが `PENDING_ENABLE` または `PENDING_DISABLE` として報告している間: **期待される結果:** そのタイプは `policyTypesNotEnabled` ではなく `policyTypesPending` に表示され、レポート、CSV のルート行、コンソールのすべてが、状態が変化中でありアタッチメントがまだマッピングされていないことを示す。
 - ポリシー検索の失敗は、API の定数ではなく、ポリシーバッジと同じ表記 (例: `Tag: RequireCostCenterTag`)で、レポート、CSV、コンソールのすべてにラベル付けされる。
@@ -285,15 +326,19 @@ D5 と D6 については、リージョンがプロファイルのみで設定�
 担当: ____
 
 ### F1. レベル 1(ベースライン)
+
 - メンバー / スタンドアロン、または主要チェックを欠く組織 → レベル 1。 `next_level_progress` と `next_level_checks_needed` が入力されている。
 
 ### F2. レベルアップのゲーティング
+
 - レベル 2 のすべてのチェック + いずれかの OU を満たす → レベル 2。レベル 3 のチェックが**すべて** complete になるまでレベル 3 に到達できないこと(パーセンテージではなく、ゲート付きのはしご構造であること)を確認する。
 
 ### F3. next_level_checks_needed の並び順
+
 - 「次に修正すべきもの」の一覧が、重み(weight)の降順(影響が大きいものが先頭)でソートされていることを確認する。
 
 ### F4. レベル 5 はすべてを要求する
+
 - StackSets の組織アクセスが有効化されており、かつすべてのチェックが complete である場合にのみレベル 5 になることを確認する。
 
 ---
@@ -303,35 +348,45 @@ D5 と D6 については、リージョンがプロファイルのみで設定�
 担当: ____
 
 ### G1. ケイパビリティカバレッジチャートがレンダリングされる(リグレッションガード)
+
 - ブラウザで wafa-report.html を開く。**期待される結果:** Cloudscape のケイパビリティカバレッジバーチャートが 7 つの軸すべてを表示し、 Networking & Connectivity が 0% で、そのギャップを説明するメモが表示される。
 - **理由:** インライン化された Cloudscape バンドルと軸のペイロードを保護するためです。
 
 ### G2. レポートがオフラインで開く
+
 - ネットワークを切断し、HTML を開く。**期待される結果:** 完全に表示される (CDN への依存がない。Cloudscape の JS、CSS、フォント、レポートデータがすべてインライン化されている)。
 - JavaScript を無効にした状態では、`<noscript>` のメッセージが CSV と JSON へのリンクを示す。
 
 ### G3. ライト / ダークのテーマ切り替え
+
 - 上部ナビゲーション右上の太陽 / 月アイコンで、Cloudscape のライトモードとダークモードが切り替わる。両方のテーマで読みやすいこと。初期モードはブラウザの color-scheme 設定に従う。
 
 ### G3a. リポジトリのフッター
+
 - レポートのフッターに `aws-samples/sample-wa-foundations-assessment` という名前が表示され、<https://github.com/aws-samples/sample-wa-foundations-assessment> へのリンクがある。
 
 ### G4. チェックテーブルのフィルタ
+
 - ステータスのセグメント化コントロール(All / Complete / Incomplete / Errors)とテキストフィルタで、テーブルの行が正しく絞り込まれる。
 
 ### G5. CSV エクスポートの整合性
+
 - wafa-checks.csv を開く。**期待される結果:** ヘッダー行 + チェック 1 件につき 1 行、8 列。error 列はエラーのチェックのみに値が入っている。
 
 ### G6. Raw JSON のスキーマ
+
 - wafa-raw.json には `account_info`、`maturity`、`checks[]`、 `delegated_administrators[]`、`organization_map`(管理アカウント)または `null`(限定モード)が含まれる。HTML レポートのデータは、同じ `delegated_administrators`、`delegated_administrators_error`、 `organization_map`、`organization_map_error` のキーを使用する。すべてのチェックには check、description、status、required、weight、loe、 remediationLink(error の場合は error も)が含まれる。
 
 ### G7. 特殊文字でレポートが壊れない
+
 - アカウント名または OU 名に `<`、`>`、`&`、引用符が含まれる場合、HTML がそれを正しくエスケープすること(レイアウト崩れやマークアップの注入がないこと)を確認する。サンドボックス化された autoescaping を検証する。
 
 ### G8. 委任管理者テーブル(管理アカウントのみ)
+
 - 委任管理者が 1 件以上ある場合、テーブルがアカウントとサービスを一覧表示することを確認する。1 件もない場合、セクションが空の状態を適切に処理することを確認する。
 
 ### G9. 組織マップ CSV(FR-12.4)
+
 - `wafa-org-map.csv` がスプレッドシートで 10 列、ルート・OU・アカウントごとに 1 行で開ける。
 - レポートの Organization Map テーブルと一致することを確認する。レポートはアタッチされたすべてのポリシーを 1 つのバッジ列で表示するが、CSV は SCP、RCP、その他の列に分割する — レイアウトではなく、同じポリシーが現れることを確認してください。
 - カンマや引用符を含む OU 名 / アカウント名が正しくラウンドトリップする (csv モジュールが引用符で囲む)。
@@ -346,9 +401,11 @@ D5 と D6 については、リージョンがプロファイルのみで設定�
 担当: ____
 
 ### H1. 1 つのチェックの失敗が実行全体を中断しない
+
 - 1 つの API を拒否する(例: `config:DescribeConfigurationRecorders`)。 **期待される結果:** そのチェックがメッセージ付きの error になる。他のすべてのチェックは引き続き実行される。レポートは引き続き生成される。
 
 ### H2. 部分的な権限
+
 - いくつかの評価権限を欠いたロールで実行する。**期待される結果:** グレースフルデグラデーションが発生する — 影響を受けたチェックが error になり、評価は完了し、サマリーにエラー件数が表示される。
 - `organizations:DescribeOrganization` を拒否する。**期待される結果:** 実行は停止しない。アカウントタイプが `unknown` になり、限定チェックが実行され、「Management account identified」が error になり、レポートにはアカウントタイプを判定できなかった理由が表示される。
 - `organizations:ListDelegatedAdministrators` を拒否する。**期待される結果:** Delegated Administrators セクションは警告付きで表示され続ける。 `wafa-raw.json` に `delegated_administrators_error` が含まれる。
@@ -357,9 +414,11 @@ D5 と D6 については、リージョンがプロファイルのみで設定�
 - `organizations:ListAccountsForParent` を拒否する。**期待される結果:** 影響を受けた OU にアカウント一覧取得の警告が表示され、兄弟の枝は引き続きアカウントを一覧表示する。
 
 ### H3. CodeBuild のタイムアウト境界
+
 - 大規模な組織 / 多数のリージョン。**期待される結果:** CodeBuild の 10 分のタイムアウト内に完了する、またはどの程度近づいているかを記録する (max_workers のチューニングに関するパフォーマンス信号)。
 
 ### H4. 冪等な再実行
+
 - 連続で 2 回実行する。**期待される結果:** 2 回目の実行がレポートを上書きする。1 回目の実行の残留物やエラーがない。
 
 ---
@@ -367,6 +426,7 @@ D5 と D6 については、リージョンがプロファイルのみで設定�
 ## 最初のテストパスの優先順位
 
 テスターが限られる場合は、以下を優先してカバーしてください(最も有用な順):
+
 1. A1、A2、**A3**(疑わしいリージョンのバグが残っている箇所)
 2. C1、C2、C3(アカウントモード)
 3. G1、G2(レポートとケイパビリティチャートのリグレッションガード)
